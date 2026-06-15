@@ -1,6 +1,6 @@
 use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 
-use super::primitives::{BorderStroke, CellRect, RegionRect};
+use super::primitives::{BorderSides, BorderStroke, CellRect, RegionRect};
 
 pub fn draw_cell_border(buffer: &mut Buffer, cell_rect: CellRect, style: Style) {
     let CellRect {
@@ -24,11 +24,12 @@ pub fn draw_cell_border(buffer: &mut Buffer, cell_rect: CellRect, style: Style) 
     buffer[(right, content)].set_symbol("┃").set_style(style);
 }
 
-pub fn draw_region_border(
+pub fn draw_region_border_sides(
     buffer: &mut Buffer,
     region: RegionRect,
     style: Style,
     stroke: BorderStroke,
+    sides: BorderSides,
 ) {
     let glyphs = stroke.glyphs();
     let RegionRect {
@@ -38,33 +39,53 @@ pub fn draw_region_border(
         bottom_y: bottom,
     } = region;
 
-    buffer[(left, top)]
-        .set_symbol(glyphs.top_left)
-        .set_style(style);
-    buffer[(right, top)]
-        .set_symbol(glyphs.top_right)
-        .set_style(style);
-    buffer[(left, bottom)]
-        .set_symbol(glyphs.bottom_left)
-        .set_style(style);
-    buffer[(right, bottom)]
-        .set_symbol(glyphs.bottom_right)
-        .set_style(style);
+    if sides.top {
+        for x in left..=right {
+            buffer[(x, top)]
+                .set_symbol(glyphs.horizontal)
+                .set_style(style);
+        }
+    }
+    if sides.bottom {
+        for x in left..=right {
+            buffer[(x, bottom)]
+                .set_symbol(glyphs.horizontal)
+                .set_style(style);
+        }
+    }
+    if sides.left {
+        for y in top..=bottom {
+            buffer[(left, y)]
+                .set_symbol(glyphs.vertical)
+                .set_style(style);
+        }
+    }
+    if sides.right {
+        for y in top..=bottom {
+            buffer[(right, y)]
+                .set_symbol(glyphs.vertical)
+                .set_style(style);
+        }
+    }
 
-    for x in left + 1..right {
-        buffer[(x, top)]
-            .set_symbol(glyphs.horizontal)
-            .set_style(style);
-        buffer[(x, bottom)]
-            .set_symbol(glyphs.horizontal)
+    if sides.top && sides.left {
+        buffer[(left, top)]
+            .set_symbol(glyphs.top_left)
             .set_style(style);
     }
-    for y in top + 1..bottom {
-        buffer[(left, y)]
-            .set_symbol(glyphs.vertical)
+    if sides.top && sides.right {
+        buffer[(right, top)]
+            .set_symbol(glyphs.top_right)
             .set_style(style);
-        buffer[(right, y)]
-            .set_symbol(glyphs.vertical)
+    }
+    if sides.bottom && sides.left {
+        buffer[(left, bottom)]
+            .set_symbol(glyphs.bottom_left)
+            .set_style(style);
+    }
+    if sides.bottom && sides.right {
+        buffer[(right, bottom)]
+            .set_symbol(glyphs.bottom_right)
             .set_style(style);
     }
 }

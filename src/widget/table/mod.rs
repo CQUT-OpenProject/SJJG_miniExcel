@@ -15,7 +15,7 @@ use crate::{model::cell::col_name, theme::Theme};
 
 use self::{
     layout::GridLayout,
-    primitives::{BorderStroke, CellRect, RegionRect},
+    primitives::{BorderSides, BorderStroke, CellRect, RegionRect},
     view::{GridScroll, GridSelection},
 };
 
@@ -130,11 +130,12 @@ impl TableGrid {
             && let Some(region) =
                 selection_to_region_rect(&cfg.layout, &sc, &sel, rendered_rows, rendered_cols)
         {
-            draw::draw_region_border(
+            draw::draw_region_border_sides(
                 buffer,
                 region,
                 Style::default().fg(cfg.theme.accent),
                 BorderStroke::Solid,
+                selection_border_sides(&sel),
             );
         }
 
@@ -143,11 +144,12 @@ impl TableGrid {
             && let Some(rect) =
                 selection_to_region_rect(&cfg.layout, &sc, &region, rendered_rows, rendered_cols)
         {
-            draw::draw_region_border(
+            draw::draw_region_border_sides(
                 buffer,
                 rect,
                 Style::default().fg(cfg.theme.accent),
                 BorderStroke::Dashed,
+                selection_border_sides(&region),
             );
         }
 
@@ -177,6 +179,14 @@ fn cursor_cell_rect(
         return None;
     }
     layout.cell_rect(vis_row, vis_col)
+}
+
+fn selection_border_sides(selection: &GridSelection) -> BorderSides {
+    match selection {
+        GridSelection::Row(_) => BorderSides::HORIZONTAL,
+        GridSelection::Column(_) => BorderSides::VERTICAL,
+        GridSelection::Range { .. } => BorderSides::ALL,
+    }
 }
 
 fn selection_to_region_rect(
@@ -223,5 +233,78 @@ fn selection_to_region_rect(
                 .saturating_sub(scroll.scroll_col);
             layout.region_rect(vis_r1..=vis_r2, vis_c1..=vis_c2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::{Terminal, backend::TestBackend, layout::Rect};
+
+    use super::{
+        TableGrid, TableGridConfig,
+        layout::GridMetrics,
+        view::{GridScroll, GridSelection},
+    };
+    use crate::{model::cell::CellAddress, theme::Theme};
+
+    fn render_selection(selection: GridSelection) -> ratatui::buffer::Buffer {
+        let backend = TestBackend::new(40, 10);
+        let mut terminal = Terminal::new(backend).unwrap();
+        let theme = Theme::dark();
+        let cell_text = |_: usize, _: usize| String::new();
+
+        let frame = terminal
+            .draw(|frame| {
+                let area = Rect::new(0, 0, 40, 10);
+                let layout = GridMetrics::new(8, 4, 2).layout(area);
+                TableGrid::render(
+                    frame,
+                    frame.area(),
+                    TableGridConfig {
+                        scroll: GridScroll {
+                            scroll_row: 0,
+                            scroll_col: 0,
+                            visible_rows: 3,
+                            visible_cols: 3,
+                            cursor: CellAddress { row: 1, col: 1 },
+                            total_rows: 3,
+                            total_cols: 3,
+                        },
+                        layout,
+                        theme,
+                        blink_visible: true,
+                        edit_buffer: None,
+                        selection: Some(selection),
+                        copied_region: None,
+                        cell_text: &cell_text,
+                    },
+                );
+            })
+            .unwrap();
+
+        frame.buffer.clone()
+    }
+
+    #[test]
+    fn column_selection_draws_only_left_and_right_edges() {
+        let buffer = render_selection(GridSelection::Column(1));
+        let accent = Theme::dark().accent;
+
+        assert_eq!(buffer[(13, 1)].fg, accent);
+        assert_eq!(buffer[(22, 1)].fg, accent);
+        assert_ne!(buffer[(14, 0)].symbol(), "━");
+        assert_ne!(buffer[(14, 7)].symbol(), "━");
+        assert_ne!(buffer[(14, 7)].fg, accent);
+    }
+
+    #[test]
+    fn row_selection_draws_only_top_and_bottom_edges() {
+        let buffer = render_selection(GridSelection::Row(1));
+        let accent = Theme::dark().accent;
+
+        assert_eq!(buffer[(14, 3)].fg, accent);
+        assert_eq!(buffer[(14, 5)].fg, accent);
+        assert_ne!(buffer[(4, 4)].fg, accent);
+        assert_ne!(buffer[(31, 4)].fg, accent);
     }
 }
