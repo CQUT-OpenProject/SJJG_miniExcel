@@ -112,6 +112,7 @@ impl App {
             let exit_hint = self.exit_handler.hint_text();
             let tip_hint = self.active_screen.footer_hint();
             let status_hint = self.active_screen.footer_status();
+            let show_footer_version = self.active_screen.show_footer_version();
 
             terminal.draw(|frame| {
                 let area = frame.area();
@@ -123,8 +124,14 @@ impl App {
                 // Active screen
                 self.active_screen.render(frame, body);
                 // Footer
-                self.footer
-                    .render(frame, footer_area, status_hint, tip_hint, exit_hint);
+                self.footer.render(
+                    frame,
+                    footer_area,
+                    status_hint,
+                    tip_hint,
+                    exit_hint,
+                    show_footer_version,
+                );
             })?;
 
             // 处理主循环中的输入事件

@@ -133,6 +133,10 @@ impl Screen for TableScreen {
     fn footer_status(&self) -> Option<ratatui::text::Line<'static>> {
         self.session.footer_status()
     }
+
+    fn show_footer_version(&self) -> bool {
+        false
+    }
 }
 
 fn format_number(n: f64) -> String {

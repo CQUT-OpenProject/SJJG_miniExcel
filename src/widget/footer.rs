@@ -32,6 +32,7 @@ impl Footer {
         status_hint: Option<Line<'_>>,
         tip_hint: Option<Line<'_>>,
         exit_hint: Option<&str>,
+        show_version: bool,
     ) {
         let block = Block::new().padding(Padding::new(2, 2, 0, 1));
         let inner = block.inner(area);
@@ -80,10 +81,12 @@ impl Footer {
         }
 
         // Version
-        frame.render_widget(
-            Paragraph::new(Line::from(self.version.as_str()).style(dim_style))
-                .alignment(Alignment::Right),
-            version_text_area,
-        );
+        if show_version {
+            frame.render_widget(
+                Paragraph::new(Line::from(self.version.as_str()).style(dim_style))
+                    .alignment(Alignment::Right),
+                version_text_area,
+            );
+        }
     }
 }

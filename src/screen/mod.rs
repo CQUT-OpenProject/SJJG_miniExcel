@@ -59,4 +59,9 @@ pub trait Screen {
     fn footer_status(&self) -> Option<Line<'static>> {
         None
     }
+
+    /// 是否在页脚右下角显示版本信息。
+    fn show_footer_version(&self) -> bool {
+        true
+    }
 }
